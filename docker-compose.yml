@@ -1,0 +1,10 @@
+services:
+  ubuntu:
+    build:
+      context: ./docker/ubuntu
+      dockerfile: Dockerfile
+    ports:
+      - "2222:22"
+    volumes:
+      - ${HOME}/.ssh/id_ed25519.pub:/run/ssh/authorized_keys:ro
+    restart: unless-stopped
