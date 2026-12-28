@@ -1,0 +1,3 @@
+---
+- name: Install Node.js
+  ansible.builtin.import_tasks: nodejs.yml
