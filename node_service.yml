@@ -1,0 +1,9 @@
+---
+- name: Configure Node.js application server
+  hosts: app
+  become: true
+
+  roles:
+    - role: app
+      tags:
+        - app
