@@ -1,0 +1,40 @@
+---
+- name: Install Git
+  ansible.builtin.apt:
+    name: git
+    state: present
+    update_cache: false
+
+- name: Clone or update application repository
+  ansible.builtin.git:
+    repo: "{{ app_repository_url }}"
+    dest: "{{ app_directory }}"
+    version: "{{ app_repository_version }}"
+    update: true
+  register: app_repository
+
+- name: Check whether Node.js dependencies are installed
+  ansible.builtin.stat:
+    path: "{{ app_directory }}/node_modules"
+  register: app_node_modules
+
+- name: Install application dependencies
+  ansible.builtin.command:
+    cmd: npm ci
+    chdir: "{{ app_directory }}"
+  when: app_repository is changed or not app_node_modules.stat.exists
+  register: app_dependencies
+
+- name: Check whether application build exists
+  ansible.builtin.stat:
+    path: "{{ app_directory }}/dist/server.js"
+  register: app_build_output
+
+- name: Build application
+  ansible.builtin.command:
+    cmd: npm run build
+    chdir: "{{ app_directory }}"
+  when: >
+    app_repository is changed or
+    app_dependencies is changed or
+    not app_build_output.stat.exists

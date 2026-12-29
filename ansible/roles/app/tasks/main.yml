@@ -1,3 +1,6 @@
 ---
 - name: Install Node.js
   ansible.builtin.import_tasks: nodejs.yml
+
+- name: Deploy Node.js application
+  ansible.builtin.import_tasks: deployment.yml
