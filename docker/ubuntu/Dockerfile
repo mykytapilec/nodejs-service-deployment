@@ -4,6 +4,8 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        systemd \
+        systemd-sysv \
         openssh-server \
         python3 \
         sudo \
@@ -14,13 +16,16 @@ RUN useradd --create-home --shell /bin/bash ansible \
     && usermod -aG sudo ansible \
     && echo "ansible ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ansible \
     && chmod 0440 /etc/sudoers.d/ansible
+RUN mkdir -p /mnt/ssh
 
-RUN mkdir -p /run/sshd /run/ssh
+COPY sshd-setup.service /etc/systemd/system/sshd-setup.service
+COPY sshd-setup.sh /usr/local/bin/sshd-setup.sh
 
-COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/sshd-setup.sh \
+    && systemctl enable sshd-setup.service
 
-RUN chmod +x /usr/local/bin/entrypoint.sh
+EXPOSE 22 80
 
-EXPOSE 22
+STOPSIGNAL SIGRTMIN+3
 
-ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["/sbin/init"]

@@ -2,3 +2,4 @@
 app_repository_url: https://github.com/mykytapilec/nodejs-service-deployment.git
 app_repository_version: dev
 app_directory: /opt/nodejs-service-deployment
+app_port: 80
