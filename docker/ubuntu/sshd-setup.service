@@ -1,0 +1,12 @@
+[Unit]
+Description=Prepare SSH server
+Before=ssh.service
+Wants=ssh.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sshd-setup.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -5,6 +5,13 @@ services:
       dockerfile: Dockerfile
     ports:
       - "2222:22"
+      - "8081:80"
     volumes:
-      - ${HOME}/.ssh/id_ed25519.pub:/run/ssh/authorized_keys:ro
+      - ${HOME}/.ssh/id_ed25519.pub:/mnt/ssh/authorized_keys:ro
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    cgroup: host
+    privileged: true
+    tmpfs:
+      - /run
+      - /run/lock
     restart: unless-stopped

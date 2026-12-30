@@ -4,3 +4,6 @@
 
 - name: Deploy Node.js application
   ansible.builtin.import_tasks: deployment.yml
+
+- name: Configure systemd service
+  ansible.builtin.import_tasks: systemd.yml
