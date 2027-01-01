@@ -1,0 +1,101 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployment-dev
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify application before deployment
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run type checking
+        run: npm run typecheck
+
+      - name: Build application
+        run: npm run build
+
+      - name: Run tests
+        run: npm test
+
+  deploy:
+    name: Deploy application
+    runs-on: ubuntu-latest
+    needs: verify
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:ci
+          ping: 100.79.171.68
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Install Ansible
+        run: pipx install ansible-core
+
+      - name: Configure Ansible inventory
+        run: |
+          cat > "$RUNNER_TEMP/inventory.ini" <<EOF
+          [app]
+          local-server ansible_host=100.79.171.68 ansible_port=2222 ansible_user=ansible ansible_ssh_private_key_file=$HOME/.ssh/deploy_key ansible_python_interpreter=/usr/bin/python3
+          EOF
+
+      - name: Deploy application
+        env:
+          ANSIBLE_HOST_KEY_CHECKING: "True"
+        run: |
+          ansible-playbook \
+            -i "$RUNNER_TEMP/inventory.ini" \
+            node_service.yml \
+            --tags app
+
+      - name: Verify deployed application
+        run: |
+          ansible app \
+            -i "$RUNNER_TEMP/inventory.ini" \
+            -m ansible.builtin.uri \
+            -a "url=http://127.0.0.1/ return_content=true status_code=200"
